@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, Copy, CheckCircle2, XCircle } from 'lucide-react'
+import { AlertTriangle, Copy, CheckCircle2, XCircle, Flag, Eye, EyeOff } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAuthStore } from '@/store/authStore'
-import type { ArticleBlock, MergeConflict, DraftFact } from '@/types/database'
+import type { ArticleBlock, MergeConflict, DraftFact, DraftFactStatus } from '@/types/database'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -25,6 +25,7 @@ export function ReviewPage() {
   const [unsupportedBlocks, setUnsupportedBlocks] = useState<BlockWithContext[]>([])
   const [conflicts, setConflicts] = useState<MergeConflict[]>([])
   const [duplicates, setDuplicates] = useState<DraftFact[]>([])
+  const [flaggedFacts, setFlaggedFacts] = useState<DraftFact[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function ReviewPage() {
   async function loadAll() {
     setLoading(true)
     try {
-      const [unsRes, conflictRes, dupRes] = await Promise.all([
+      const [unsRes, conflictRes, dupRes, flaggedRes] = await Promise.all([
         supabase
           .from('article_blocks')
           .select(`
@@ -62,6 +63,13 @@ export function ReviewPage() {
           .eq('user_id', user!.id)
           .eq('verification_status', 'duplicate_candidate')
           .order('created_at', { ascending: false }),
+        supabase
+          .from('draft_facts')
+          .select('*')
+          .eq('user_id', user!.id)
+          .eq('verification_status', 'needs_review')
+          .not('review_note', 'is', null)
+          .order('created_at', { ascending: false }),
       ])
 
       if (unsRes.data) {
@@ -74,6 +82,7 @@ export function ReviewPage() {
       }
       if (conflictRes.data) setConflicts(conflictRes.data)
       if (dupRes.data) setDuplicates(dupRes.data)
+      if (flaggedRes.data) setFlaggedFacts(flaggedRes.data)
     } finally {
       setLoading(false)
     }
@@ -98,9 +107,21 @@ export function ReviewPage() {
     toast.success(action === 'approve' ? 'Kept as separate fact' : 'Rejected duplicate')
   }
 
+  async function resolveFlagged(factId: string, status: DraftFactStatus) {
+    await supabase.from('draft_facts').update({ verification_status: status }).eq('id', factId)
+    setFlaggedFacts(fs => fs.filter(f => f.id !== factId))
+    toast.success('Updated')
+  }
+
   const needsReview = unsupportedBlocks.filter(b => b.verification_status === 'needs_review')
   const unsupported = unsupportedBlocks.filter(b => b.verification_status === 'unsupported')
   const conflictBlocks = unsupportedBlocks.filter(b => b.verification_status === 'conflict')
+  const ocrFlagged = flaggedFacts.filter(f => f.review_note?.toLowerCase().includes('ocr') || f.review_note?.toLowerCase().includes('unclear'))
+  const inferenceFlagged = flaggedFacts.filter(f => f.review_note?.toLowerCase().includes('inference') || f.review_note?.toLowerCase().includes('inferred'))
+  const contextFlagged = flaggedFacts.filter(f => f.review_note?.toLowerCase().includes('missing') || f.review_note?.toLowerCase().includes('context'))
+  const otherFlagged = flaggedFacts.filter(f =>
+    !ocrFlagged.includes(f) && !inferenceFlagged.includes(f) && !contextFlagged.includes(f)
+  )
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -122,6 +143,9 @@ export function ReviewPage() {
           </TabsTrigger>
           <TabsTrigger value="duplicates">
             Duplicates {duplicates.length > 0 && <span className="ml-1 text-[10px] bg-purple-100 text-purple-700 px-1 rounded">{duplicates.length}</span>}
+          </TabsTrigger>
+          <TabsTrigger value="flagged">
+            Flagged {flaggedFacts.length > 0 && <span className="ml-1 text-[10px] bg-slate-100 text-slate-700 px-1 rounded">{flaggedFacts.length}</span>}
           </TabsTrigger>
         </TabsList>
 
@@ -235,7 +259,95 @@ export function ReviewPage() {
             </div>
           )}
         </TabsContent>
+
+        <TabsContent value="flagged" className="p-6 max-w-3xl">
+          {loading ? <p className="text-sm text-slate-400">Loading…</p> : flaggedFacts.length === 0 ? (
+            <EmptyState
+              icon={<Flag className="w-6 h-6" />}
+              title="No flagged facts"
+              description="No OCR unclear, inference needed, or missing context flags."
+            />
+          ) : (
+            <div className="space-y-4">
+              {ocrFlagged.length > 0 && (
+                <FlagGroup title="OCR Unclear" color="orange" facts={ocrFlagged} onResolve={resolveFlagged} />
+              )}
+              {inferenceFlagged.length > 0 && (
+                <FlagGroup title="Inference Needed" color="amber" facts={inferenceFlagged} onResolve={resolveFlagged} />
+              )}
+              {contextFlagged.length > 0 && (
+                <FlagGroup title="Missing Context" color="slate" facts={contextFlagged} onResolve={resolveFlagged} />
+              )}
+              {otherFlagged.length > 0 && (
+                <FlagGroup title="Other Flags" color="blue" facts={otherFlagged} onResolve={resolveFlagged} />
+              )}
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
+    </div>
+  )
+}
+
+const FLAG_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  orange: { bg: 'bg-orange-50', text: 'text-orange-800', border: 'border-orange-200' },
+  amber:  { bg: 'bg-amber-50',  text: 'text-amber-800',  border: 'border-amber-200' },
+  slate:  { bg: 'bg-slate-50',  text: 'text-slate-700',  border: 'border-slate-200' },
+  blue:   { bg: 'bg-blue-50',   text: 'text-blue-800',   border: 'border-blue-200' },
+}
+
+function FlagGroup({
+  title, color, facts, onResolve,
+}: { title: string; color: string; facts: DraftFact[]; onResolve: (id: string, s: DraftFactStatus) => void }) {
+  const c = FLAG_COLORS[color] || FLAG_COLORS.slate
+  return (
+    <div>
+      <h3 className={cn('text-xs font-semibold uppercase tracking-wide px-2 py-1.5 rounded mb-2 border', c.bg, c.text, c.border)}>
+        {title} ({facts.length})
+      </h3>
+      <div className="space-y-2">
+        {facts.map(fact => (
+          <FlaggedFactCard key={fact.id} fact={fact} onResolve={onResolve} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function FlaggedFactCard({ fact, onResolve }: { fact: DraftFact; onResolve: (id: string, s: DraftFactStatus) => void }) {
+  const [showEvidence, setShowEvidence] = useState(false)
+  return (
+    <div className="bg-white rounded-lg border border-slate-200 p-3 space-y-2">
+      <p className="text-sm text-slate-800">{fact.proposed_block_content}</p>
+      <div className="flex items-center gap-2 text-xs flex-wrap">
+        <span className="font-medium text-slate-500">{fact.proposed_section_title}</span>
+        {fact.citation_label && <span className="text-teal-700">{fact.citation_label}</span>}
+        <VerificationBadge status={fact.verification_status} />
+      </div>
+      {fact.review_note && (
+        <p className="text-xs text-amber-700 bg-amber-50 rounded px-2 py-1">
+          <AlertTriangle className="w-3 h-3 inline mr-1" />
+          {fact.review_note}
+        </p>
+      )}
+      {fact.evidence_text && (
+        <div>
+          <button onClick={() => setShowEvidence(v => !v)} className="text-xs text-teal-700 hover:underline flex items-center gap-1">
+            {showEvidence ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+            {showEvidence ? 'Hide evidence' : 'Show evidence'}
+          </button>
+          {showEvidence && (
+            <blockquote className="mt-1 pl-2 border-l-2 border-slate-300 text-xs text-slate-600 italic">
+              {fact.evidence_text}
+            </blockquote>
+          )}
+        </div>
+      )}
+      <div className="flex gap-2 border-t border-slate-100 pt-2">
+        <Button size="xs" variant="secondary" onClick={() => onResolve(fact.id, 'approved')}>Approve</Button>
+        <Button size="xs" variant="ghost" onClick={() => onResolve(fact.id, 'unsupported')}>Unsupported</Button>
+        <Button size="xs" variant="ghost" onClick={() => onResolve(fact.id, 'rejected')} icon={<XCircle className="w-3 h-3" />}>Reject</Button>
+      </div>
     </div>
   )
 }

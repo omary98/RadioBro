@@ -77,18 +77,50 @@ Default article types are seeded automatically on first login.
 - Then go to **Edit** → **Apply Template** to scaffold all sections
 - Add blocks to each section
 
-### Step 5: Use the ingestion workflow
-- Go to **Ingestion Workspace**
-- **Step 1**: Select source book and chunk → set article title and type → click **Generate Prompt**
-- Copy the prompt → paste into Claude, GPT-4, or any AI model
-- **Step 2**: Paste the AI JSON output → click **Import Draft Facts**
-- Go to **Jobs & Review** → open your job → review each fact
-- Click **Publish** on approved, evidence-backed facts
-- Reject or flag unsupported facts
+### Step 5: Use the 6-step ingestion workflow
 
-### Step 6: Review and publish
-- Go to **Review Center** to resolve unsupported, conflict, and duplicate facts
-- In the article editor, change status to **Published** when ready
+The Ingestion Workspace has 6 panels:
+
+**Panel 1 — Source Setup**
+- Select a source book and source chunk (or paste raw text)
+- Fill in chapter, section, and page numbers — these become the citation label for every fact
+
+**Panel 2 — Target Article**
+- Link to an existing article (to append facts) or enter a new article title
+- Select article type — the template sections guide the AI on how to organise content
+
+**Panel 3 — Prompt Generator**
+- Configure options: include existing content, duplicate/conflict detection, image suggestions
+- Click **Generate Ingestion Prompt** — this builds a 25-rule no-hallucination prompt
+- Click **Copy Prompt** → paste into Claude, GPT-4, or Gemini
+
+**Panel 4 — Import AI Output**
+- Paste the JSON output returned by the AI
+- Click **Validate JSON** to check schema compliance
+- Click **Import Draft Facts** — creates an ingestion job and imports all facts + aliases
+
+**Panel 5 — Review Table**
+- Open the ingestion job
+- For each fact: **Publish** (adds to article with citation), **Approve**, **Flag**, **Reject**
+- Facts without `evidence_text` are blocked from publishing
+- Facts flagged as `unsupported` are blocked from the Publish panel
+- Download **Export CSV** for the full review table
+
+**Panel 6 — Publish**
+- Summary of fact statuses
+- Click **Publish Facts to Article** to push all pending (with evidence) facts to the article
+
+### Step 6: Review Center
+- Go to **Review Center** to resolve:
+  - **Unsupported** — blocks with no evidence
+  - **Needs Review** — blocks flagged during ingestion
+  - **Conflicts** — contradictory facts
+  - **Duplicates** — candidate duplicate facts
+  - **Flagged** — OCR unclear, inference needed, or missing context issues from AI review_flags
+
+### Step 7: Finalize article
+- In the article editor, change status to **Published** when all facts are reviewed
+- Export the article as **Markdown** (with footnote citations) or **JSON** (with full evidence)
 
 ---
 
@@ -113,14 +145,65 @@ Default article types are seeded automatically on first login.
 
 ---
 
-## Ingestion JSON Format
+## Ingestion JSON Format (v2)
 
-Every fact must include:
-- `evidence_text` — the exact sentence(s) from the source text
-- `citation_label` — e.g. `Grainger p.412`
-- `verification_status` — one of: `needs_review`, `approved`, `unsupported`, `conflict`, `duplicate_candidate`, `rejected`
+The AI must output a JSON object matching this shape (enforced by Zod in `src/lib/validation/ingestionSchemaV2.ts`):
 
-See `src/lib/validation/ingestionSchema.ts` for the full Zod schema.
+```json
+{
+  "article_title": "Pulmonary Embolism",
+  "article_type": "disease-entity",
+  "source": {
+    "source_book_title": "Grainger & Allison's Diagnostic Radiology",
+    "chapter": "Chapter 12",
+    "section_title": "Pulmonary Vasculature",
+    "page_start": 847,
+    "page_end": 852,
+    "citation_label": "Grainger p.847–852"
+  },
+  "proposed_aliases": [
+    {
+      "alias": "PE",
+      "alias_type": "abbreviation",
+      "evidence_text": "Pulmonary embolism (PE) is defined as...",
+      "citation_label": "Grainger p.847",
+      "verification_status": "supported"
+    }
+  ],
+  "proposed_tags": [...],
+  "proposed_sections": [...],
+  "facts": [
+    {
+      "proposed_section_title": "Epidemiology",
+      "proposed_parent_section_title": null,
+      "proposed_bullet": "Incidence: 1–2 per 1000/year in general population",
+      "block_type": "bullet",
+      "label_type": "high_yield",
+      "evidence_text": "The annual incidence of PE is approximately 1–2 per 1000 persons per year...",
+      "citation_label": "Grainger p.847",
+      "page_start": 847,
+      "page_end": 847,
+      "verification_status": "supported",
+      "reason_for_status": "",
+      "possible_duplicate_of": null,
+      "possible_conflict_with": null,
+      "notes": ""
+    }
+  ],
+  "suggested_images": [...],
+  "review_flags": [
+    {
+      "type": "ocr_unclear",
+      "description": "Table 12.2 text is garbled",
+      "evidence_text": "T@ble 12.2 sh0ws...",
+      "citation_label": "Grainger p.849"
+    }
+  ]
+}
+```
+
+`verification_status` values: `supported | needs_review | unsupported | conflict | duplicate_candidate | rejected`  
+`review_flag.type` values: `ocr_unclear | unsupported | possible_conflict | possible_duplicate | inference_needed | missing_context`
 
 ---
 

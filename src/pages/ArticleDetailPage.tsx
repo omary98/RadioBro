@@ -104,21 +104,45 @@ export function ArticleDetailPage() {
     toast.success(`Article ${newStatus}`)
   }
 
-  async function exportMarkdown() {
+  function exportMarkdown() {
     if (!article) return
-    const lines: string[] = [`# ${article.title}\n`]
-    if (article.summary) lines.push(`> ${article.summary}\n`)
-    lines.push(`**Type:** ${article.article_type_slug || '—'} | **Status:** ${article.status}\n`)
+    const lines: string[] = [`# ${article.title}`, '']
+    if (article.summary) { lines.push(`> ${article.summary}`, '') }
+    lines.push(`**Type:** ${article.article_type_slug || '—'} | **Status:** ${article.status}`, '')
+
+    const citationRefs: string[] = []
 
     const topLevel = sections.filter(s => !s.parent_section_id).sort((a, b) => a.order_index - b.order_index)
     for (const section of topLevel) {
-      lines.push(`\n## ${section.title}\n`)
+      lines.push(`## ${section.title}`, '')
       const blocks = (section.article_blocks || []).sort((a, b) => a.order_index - b.order_index)
       for (const block of blocks) {
-        if (block.block_type === 'bullet') lines.push(`- ${block.content}`)
-        else if (block.block_type === 'paragraph') lines.push(block.content)
-        else if (block.block_type === 'heading') lines.push(`\n### ${block.content}\n`)
+        const cits = block.block_citations || []
+        const citStr = cits.map(c => {
+          const idx = citationRefs.indexOf(c.citation_label)
+          if (idx === -1) {
+            citationRefs.push(c.citation_label)
+            return `[^${citationRefs.length}]`
+          }
+          return `[^${idx + 1}]`
+        }).join('')
+        if (block.block_type === 'bullet') lines.push(`- ${block.content}${citStr}`)
+        else if (block.block_type === 'paragraph') lines.push(`${block.content}${citStr}`)
+        else if (block.block_type === 'heading') { lines.push('', `### ${block.content}`, '') }
+        else if (block.block_type === 'callout') lines.push(`> **Note:** ${block.content}${citStr}`)
       }
+      lines.push('')
+    }
+
+    if (aliases.length) {
+      lines.push('## Aliases & Abbreviations', '')
+      aliases.forEach(a => lines.push(`- ${a.alias} *(${a.alias_type})*`))
+      lines.push('')
+    }
+
+    if (citationRefs.length) {
+      lines.push('## References', '')
+      citationRefs.forEach((c, i) => lines.push(`[^${i + 1}]: ${c}`))
     }
 
     const blob = new Blob([lines.join('\n')], { type: 'text/markdown' })
@@ -126,28 +150,45 @@ export function ArticleDetailPage() {
     const a = document.createElement('a')
     a.href = url; a.download = `${article.slug}.md`; a.click()
     URL.revokeObjectURL(url)
-    toast.success('Exported as Markdown')
+    toast.success('Exported as Markdown with citations')
   }
 
-  async function exportJson() {
+  function exportJson() {
     if (!article) return
     const payload = {
-      article,
-      sections: sections.map(s => ({
-        ...s,
-        article_blocks: (s.article_blocks || []).sort((a, b) => a.order_index - b.order_index),
-      })),
-      images,
-      links,
+      article: { ...article, article_types: undefined },
       aliases,
       tags,
+      links: links.map(l => ({ ...l, target_article: l.target_article })),
+      sections: sections.map(s => ({
+        id: s.id,
+        title: s.title,
+        order_index: s.order_index,
+        parent_section_id: s.parent_section_id,
+        blocks: (s.article_blocks || []).sort((a, b) => a.order_index - b.order_index).map(b => ({
+          id: b.id,
+          block_type: b.block_type,
+          content: b.content,
+          label_type: b.label_type,
+          verification_status: b.verification_status,
+          citations: (b.block_citations || []).map(c => ({
+            citation_label: c.citation_label,
+            evidence_text: c.evidence_text,
+            page_start: c.page_start,
+            page_end: c.page_end,
+            confidence: c.confidence,
+          })),
+        })),
+      })),
+      images,
+      exported_at: new Date().toISOString(),
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url; a.download = `${article.slug}.json`; a.click()
     URL.revokeObjectURL(url)
-    toast.success('Exported as JSON')
+    toast.success('Exported as JSON with evidence')
   }
 
   if (loading) {
