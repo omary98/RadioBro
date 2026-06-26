@@ -19,7 +19,6 @@ export function LoginPage() {
     if (!form.email) e.email = 'Email is required'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Invalid email'
     if (!form.password) e.password = 'Password is required'
-    else if (form.password.length < 8) e.password = 'Password must be at least 8 characters'
     return e
   }
 
@@ -86,7 +85,7 @@ export function LoginPage() {
             <Input
               label="Password"
               type="password"
-              placeholder={mode === 'signup' ? 'At least 8 characters' : '••••••••'}
+              placeholder="••••••••"
               value={form.password}
               onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
               error={errors.password}
