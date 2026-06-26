@@ -1,0 +1,76 @@
+# RadioBro — TODO / Future Improvements
+
+## High Priority
+
+### Content & Editor
+- [ ] Rich inline citation assignment UI (assign citations to specific blocks without leaving the editor)
+- [ ] Drag-and-drop block reordering within sections
+- [ ] Drag-and-drop section reordering
+- [ ] Table editor (visual table creation instead of raw JSON)
+- [ ] Image assignment to specific sections from the Image Manager
+- [ ] Cross-link article selector (search and select related articles from editor)
+- [ ] Section visibility toggle (show/hide empty sections in reader)
+
+### Ingestion
+- [ ] Direct Claude API integration (via edge function to keep key server-side)
+- [ ] Batch ingestion across multiple source chunks for one article
+- [ ] Re-run ingestion to append new facts to an existing article
+- [ ] Auto-detect potential duplicates against existing article blocks during review
+
+### Search
+- [ ] Supabase full-text search across article block content (not just article metadata)
+- [ ] Search by citation (find articles citing a specific book)
+- [ ] Search by modality (X-ray, CT, MRI, etc.)
+- [ ] Autocomplete/typeahead in the main search bar
+
+## Medium Priority
+
+### Articles
+- [ ] Article duplication / cloning
+- [ ] Version history / change log
+- [ ] Print-friendly article view
+- [ ] PDF export
+- [ ] Article comparison view (diff between draft and published)
+
+### Source Management
+- [ ] PDF viewer integrated with source chunk creation
+- [ ] OCR-assisted text extraction from uploaded PDFs
+- [ ] Source chunk search within a book
+- [ ] Source chunk linking to multiple articles
+
+### Review Center
+- [ ] Batch approve/reject draft facts
+- [ ] Verification table view (source → bullet → citation in a single table)
+- [ ] Per-article review progress indicator
+
+### UI / UX
+- [ ] Dark mode
+- [ ] Keyboard shortcuts (j/k navigation, / for search, n for new article)
+- [ ] Mobile-optimized editor
+- [ ] Pinned/starred articles on dashboard
+- [ ] Article reading history / recently viewed
+
+## Lower Priority
+
+### Data & Export
+- [ ] Full database export as zip (all articles as JSON + images)
+- [ ] Import from Anki-style format
+- [ ] Flashcard mode (hide content, show on click)
+- [ ] Spaced repetition review mode
+
+### Collaboration (if ever needed)
+- [ ] Share specific articles (public read-only link)
+- [ ] Multi-user support with role-based access
+
+### AI Integration
+- [ ] Auto-suggest aliases based on existing article content
+- [ ] Auto-generate summary from section content
+- [ ] Conflict detection: compare new draft facts against existing blocks automatically
+
+## Known Limitations (MVP)
+
+- Image upload requires manual linking to articles/sections after upload
+- Section reordering is not drag-and-drop (must be done via order_index in DB for now)
+- The ConfirmModal `onConfirm` type should be updated to support async callbacks cleanly
+- Source chunks are text-only; native PDF page viewing is not implemented
+- No offline support
