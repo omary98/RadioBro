@@ -407,6 +407,8 @@ export function IngestionPage() {
 
       await supabase.from('draft_facts').update({ verification_status: 'approved', published_block_id: block?.id }).eq('id', fact.id)
       setDraftFacts(fs => fs.map(f => f.id === fact.id ? { ...f, verification_status: 'approved' } : f))
+      // Refresh FTS index so new block content is searchable
+      await supabase.rpc('refresh_article_search_vector', { p_article_id: fact.proposed_article_id })
       toast.success('Published to article')
     } finally {
       setPublishingFact(null)

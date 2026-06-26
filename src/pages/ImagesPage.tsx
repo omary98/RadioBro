@@ -58,7 +58,7 @@ export function ImagesPage() {
 
       const { error: dbError } = await supabase.from('article_images').insert({
         user_id: user!.id,
-        article_id: '00000000-0000-0000-0000-000000000000', // placeholder — must be linked
+        article_id: null,
         storage_path: path,
         file_name: file.name,
         file_size: file.size,
@@ -68,7 +68,7 @@ export function ImagesPage() {
       if (dbError) throw dbError
       toast.success('Image uploaded')
       loadAll()
-    } catch (e) {
+    } catch {
       toast.error('Upload failed')
     } finally {
       setUploading(false)

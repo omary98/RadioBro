@@ -35,6 +35,10 @@ export function SearchPage() {
   const [status, setStatus] = useState(searchParams.get('status') || '')
   const [typeFilter, setTypeFilter] = useState(searchParams.get('type') || '')
   const [emergency, setEmergency] = useState(searchParams.get('emergency') === 'true')
+  const [region, setRegion] = useState(searchParams.get('region') || '')
+  const [adult, setAdult] = useState<boolean | null>(
+    searchParams.get('adult') === 'true' ? true : searchParams.get('adult') === 'false' ? false : null
+  )
   const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
   const [articleTypes, setArticleTypes] = useState<ArticleType[]>([])
@@ -58,6 +62,8 @@ export function SearchPage() {
         p_status: status || null,
         p_article_type_slug: typeFilter || null,
         p_emergency: emergency || null,
+        p_region: region || null,
+        p_adult: adult,
         p_limit: 50,
         p_offset: 0,
       })
@@ -73,6 +79,8 @@ export function SearchPage() {
         if (status) q2 = q2.eq('status', status)
         if (typeFilter) q2 = q2.eq('article_type_slug', typeFilter)
         if (emergency) q2 = q2.eq('emergency_relevance', true)
+        if (region) q2 = q2.eq('region', region)
+        if (adult !== null) q2 = q2.eq('pediatric_relevance', !adult)
         const { data: fallback } = await q2
         let filtered = fallback || []
         if (searchQ.trim()) {
@@ -92,7 +100,7 @@ export function SearchPage() {
     } finally {
       setLoading(false)
     }
-  }, [query, status, typeFilter, emergency, user])
+  }, [query, status, typeFilter, emergency, region, adult, user])
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -101,6 +109,8 @@ export function SearchPage() {
     if (status) params.status = status
     if (typeFilter) params.type = typeFilter
     if (emergency) params.emergency = 'true'
+    if (region) params.region = region
+    if (adult !== null) params.adult = String(adult)
     setSearchParams(params, { replace: true })
     doSearch()
   }
@@ -140,6 +150,33 @@ export function SearchPage() {
               onChange={e => setTypeFilter(e.target.value)}
               className="w-44"
             />
+            <Select
+              options={[
+                { value: '', label: 'All regions' },
+                { value: 'Head & Neck', label: 'Head & Neck' },
+                { value: 'Chest', label: 'Chest' },
+                { value: 'Abdomen', label: 'Abdomen' },
+                { value: 'Pelvis', label: 'Pelvis' },
+                { value: 'Spine', label: 'Spine' },
+                { value: 'Musculoskeletal', label: 'Musculoskeletal' },
+                { value: 'Breast', label: 'Breast' },
+                { value: 'Vascular', label: 'Vascular' },
+                { value: 'Interventional', label: 'Interventional' },
+              ]}
+              value={region}
+              onChange={e => setRegion(e.target.value)}
+              className="w-44"
+            />
+            <Select
+              options={[
+                { value: '', label: 'Adult & Pediatric' },
+                { value: 'true', label: 'Adult only' },
+                { value: 'false', label: 'Pediatric only' },
+              ]}
+              value={adult === null ? '' : String(adult)}
+              onChange={e => setAdult(e.target.value === '' ? null : e.target.value === 'true')}
+              className="w-40"
+            />
             <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
@@ -149,10 +186,10 @@ export function SearchPage() {
               />
               Emergency only
             </label>
-            {(query || status || typeFilter || emergency) && (
+            {(query || status || typeFilter || emergency || region || adult !== null) && (
               <button
                 type="button"
-                onClick={() => { setQuery(''); setStatus(''); setTypeFilter(''); setEmergency(false) }}
+                onClick={() => { setQuery(''); setStatus(''); setTypeFilter(''); setEmergency(false); setRegion(''); setAdult(null) }}
                 className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600"
               >
                 <X className="w-3.5 h-3.5" /> Clear filters

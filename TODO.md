@@ -18,7 +18,8 @@
 - [ ] Auto-detect potential duplicates against existing article blocks during review
 
 ### Search
-- [ ] Supabase full-text search across article block content (not just article metadata)
+- [x] Supabase full-text search across article block content — `refresh_article_search_vector` RPC updates FTS on publish
+- [x] Filter by region and adult/pediatric in SearchPage
 - [ ] Search by citation (find articles citing a specific book)
 - [ ] Search by modality (X-ray, CT, MRI, etc.)
 - [ ] Autocomplete/typeahead in the main search bar
@@ -67,10 +68,20 @@
 - [ ] Auto-generate summary from section content
 - [ ] Conflict detection: compare new draft facts against existing blocks automatically
 
+### AI / Vector
+- [ ] pgvector semantic search (embedding-based similarity across article content)
+- [ ] Auto-suggest related articles based on content similarity
+- [ ] Spaced repetition review mode with SM-2 scheduling
+- [ ] Exam question generator (generate MCQs from article blocks)
+- [ ] Radiopaedia cross-reference integration (search Radiopaedia for article title, link to case)
+- [ ] PDF extraction via edge function (call PDF.js or Textract server-side, return OCR text)
+- [ ] Advanced duplicate detection: compare new draft facts against existing blocks via embedding similarity
+- [ ] Direct Claude/GPT API integration via Supabase edge function (key stays server-side)
+
 ## Known Limitations (MVP)
 
 - Image upload requires manual linking to articles/sections after upload
 - Section reordering is not drag-and-drop (must be done via order_index in DB for now)
-- The ConfirmModal `onConfirm` type should be updated to support async callbacks cleanly
 - Source chunks are text-only; native PDF page viewing is not implemented
 - No offline support
+- Bundle is ~767 kB uncompressed — consider lazy-loading page components with React.lazy if startup time becomes noticeable

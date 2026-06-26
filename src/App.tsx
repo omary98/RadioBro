@@ -17,10 +17,40 @@ import { ImagesPage } from '@/pages/ImagesPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/authStore'
+import { isSupabaseConfigured } from '@/lib/supabase/client'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })
+
+function MissingEnvScreen() {
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <div className="w-full max-w-md bg-white rounded-xl border border-red-200 shadow-sm p-8 text-center space-y-4">
+        <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+          <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3a9 9 0 110 18A9 9 0 0112 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">Missing Configuration</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Supabase environment variables are not set.
+          </p>
+        </div>
+        <div className="text-left bg-slate-900 rounded-lg p-4 text-xs font-mono text-slate-200 space-y-1">
+          <p className="text-slate-400"># Create a <span className="text-white">.env</span> file in the project root:</p>
+          <p>VITE_SUPABASE_URL=<span className="text-teal-400">https://your-project.supabase.co</span></p>
+          <p>VITE_SUPABASE_ANON_KEY=<span className="text-teal-400">your-anon-public-key</span></p>
+        </div>
+        <p className="text-xs text-slate-400">
+          Find these in your Supabase project → Settings → API.
+          Then restart <code className="bg-slate-100 px-1 rounded">npm run dev</code>.
+        </p>
+      </div>
+    </div>
+  )
+}
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuthStore()
@@ -46,6 +76,10 @@ function AuthInit({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  if (!isSupabaseConfigured) {
+    return <MissingEnvScreen />
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -83,6 +117,7 @@ export default function App() {
         <Toaster
           position="bottom-right"
           toastOptions={{
+            duration: 4000,
             style: {
               background: '#1e293b',
               color: '#f8fafc',
@@ -90,7 +125,7 @@ export default function App() {
               fontSize: '13px',
             },
             success: { iconTheme: { primary: '#14b8a6', secondary: '#f8fafc' } },
-            error: { iconTheme: { primary: '#ef4444', secondary: '#f8fafc' } },
+            error:   { iconTheme: { primary: '#ef4444', secondary: '#f8fafc' }, duration: 6000 },
           }}
         />
       </BrowserRouter>

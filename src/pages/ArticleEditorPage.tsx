@@ -68,6 +68,8 @@ export function ArticleEditorPage() {
   const [saving, setSaving] = useState(false)
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [tab, setTab] = useState('content')
+  const [newSectionTitle, setNewSectionTitle] = useState('')
+  const [showSectionInput, setShowSectionInput] = useState(false)
 
   // Form state for new article
   const [form, setForm] = useState({
@@ -213,7 +215,7 @@ export function ArticleEditorPage() {
         toast.success('Saved')
         loadInit()
       }
-    } catch (e) {
+    } catch {
       toast.error('Save failed')
     } finally {
       setSaving(false)
@@ -222,14 +224,14 @@ export function ArticleEditorPage() {
 
   async function addSection() {
     if (!article) return
-    const title = prompt('Section title:')
+    const title = newSectionTitle.trim()
     if (!title) return
     const order = sections.length
     const { error } = await supabase.from('article_sections').insert({
       user_id: user!.id, article_id: article.id,
       title, order_index: order,
     })
-    if (!error) loadInit()
+    if (!error) { loadInit(); setNewSectionTitle(''); setShowSectionInput(false) }
     else toast.error('Failed to add section')
   }
 
@@ -273,15 +275,21 @@ export function ArticleEditorPage() {
     ))
   }
 
+  const [newAlias, setNewAlias] = useState('')
+  const [newAliasType, setNewAliasType] = useState<'synonym' | 'abbreviation' | 'search_phrase' | 'clinical_presentation'>('synonym')
+  const [showAliasInput, setShowAliasInput] = useState(false)
+
   async function addAlias() {
-    if (!article) return
-    const alias = prompt('Alias / synonym / abbreviation:')
-    if (!alias) return
+    if (!article || !newAlias.trim()) return
     const { data } = await supabase.from('article_aliases').insert({
       user_id: user!.id, article_id: article.id,
-      alias, alias_type: 'synonym',
+      alias: newAlias.trim(), alias_type: newAliasType,
     }).select().single()
-    if (data) setAliases(as => [...as, data])
+    if (data) {
+      setAliases(as => [...as, data])
+      setNewAlias('')
+      setShowAliasInput(false)
+    }
   }
 
   async function deleteAlias(id: string) {
@@ -405,11 +413,31 @@ export function ArticleEditorPage() {
                       Apply Template
                     </Button>
                   )}
-                  <Button variant="secondary" size="sm" onClick={addSection} icon={<Plus className="w-3.5 h-3.5" />}>
+                  <Button variant="secondary" size="sm" onClick={() => setShowSectionInput(v => !v)} icon={<Plus className="w-3.5 h-3.5" />}>
                     Add Section
                   </Button>
                 </div>
               </div>
+              {showSectionInput && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    className="flex-1 text-sm border border-slate-200 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"
+                    placeholder="Section title (e.g. Imaging, Differentials)"
+                    value={newSectionTitle}
+                    onChange={e => setNewSectionTitle(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') addSection()
+                      if (e.key === 'Escape') { setShowSectionInput(false); setNewSectionTitle('') }
+                    }}
+                    autoFocus
+                  />
+                  <Button size="sm" onClick={addSection} disabled={!newSectionTitle.trim()}>Add</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setShowSectionInput(false); setNewSectionTitle('') }}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              )}
 
               {sections.length === 0 ? (
                 <div className="text-center py-8 bg-white rounded-lg border border-dashed border-slate-200">
@@ -489,16 +517,47 @@ export function ArticleEditorPage() {
             <div>
               <h3 className="text-sm font-semibold text-slate-700">Aliases & Synonyms</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Synonyms, abbreviations, and clinical presentations that link to this article.
+                Synonyms, abbreviations, and clinical presentations that link to this article in search.
               </p>
             </div>
-            <Button variant="secondary" size="sm" onClick={addAlias} icon={<Plus className="w-3.5 h-3.5" />}>
+            <Button variant="secondary" size="sm" onClick={() => setShowAliasInput(v => !v)} icon={<Plus className="w-3.5 h-3.5" />}>
               Add Alias
             </Button>
           </div>
 
+          {showAliasInput && (
+            <div className="flex gap-2 flex-wrap">
+              <input
+                type="text"
+                className="flex-1 min-w-40 text-sm border border-slate-200 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white"
+                placeholder="e.g. PE, pulmonary embolism, shortness of breath"
+                value={newAlias}
+                onChange={e => setNewAlias(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') addAlias()
+                  if (e.key === 'Escape') { setShowAliasInput(false); setNewAlias('') }
+                }}
+                autoFocus
+              />
+              <select
+                value={newAliasType}
+                onChange={e => setNewAliasType(e.target.value as typeof newAliasType)}
+                className="text-sm border border-slate-200 rounded-md px-2 py-1.5 bg-white"
+              >
+                <option value="synonym">Synonym</option>
+                <option value="abbreviation">Abbreviation</option>
+                <option value="search_phrase">Search phrase</option>
+                <option value="clinical_presentation">Clinical presentation</option>
+              </select>
+              <Button size="sm" onClick={addAlias} disabled={!newAlias.trim()}>Add</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setShowAliasInput(false); setNewAlias('') }}>
+                <X className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          )}
+
           {aliases.length === 0 ? (
-            <p className="text-sm text-slate-400 py-4">No aliases yet.</p>
+            <p className="text-sm text-slate-400 py-4">No aliases yet. Add synonyms and abbreviations to improve search.</p>
           ) : (
             <div className="space-y-1.5">
               {aliases.map(a => (

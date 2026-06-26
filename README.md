@@ -11,9 +11,12 @@ Built on Vite + React + TypeScript + Tailwind CSS + Supabase + Vercel.
 
 1. Create a new project at [supabase.com](https://supabase.com).
 2. Go to **SQL Editor** and run the migration files in order:
-   - `supabase/migrations/001_initial_schema.sql`
-   - `supabase/migrations/002_seed_article_types.sql` (optional reference)
-3. Go to **Storage** → create these buckets:
+   - `supabase/migrations/001_initial_schema.sql` — tables, RLS, FTS, RPCs
+   - `supabase/migrations/003_production_fixes.sql` — indexes, storage buckets, bug fixes
+
+   > `002_seed_article_types.sql` is informational only — types are seeded automatically on first login.
+
+3. Storage buckets are created by migration 003. If you prefer to create them manually:
    - `article-images` — set to **Public**
    - `source-pdfs` — Private
    - `exports` — Private

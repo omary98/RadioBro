@@ -47,6 +47,7 @@ export function SourcesPage() {
     chapter: '', section_title: '', subsection_title: '',
     page_start: '', page_end: '', location_label: '', raw_text: '',
   })
+  const [deleteChunkConfirm, setDeleteChunkConfirm] = useState<string | null>(null)
   const [savingBook, setSavingBook] = useState(false)
   const [savingChunk, setSavingChunk] = useState(false)
 
@@ -156,9 +157,9 @@ export function SourcesPage() {
   }
 
   async function deleteChunk(id: string) {
-    if (!confirm('Delete this source chunk?')) return
     await supabase.from('source_chunks').delete().eq('id', id)
     setChunks(cs => cs.filter(c => c.id !== id))
+    setDeleteChunkConfirm(null)
     toast.success('Chunk deleted')
   }
 
@@ -268,7 +269,7 @@ export function SourcesPage() {
                           <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed">{chunk.raw_text}</p>
                         </div>
                         <button
-                          onClick={() => deleteChunk(chunk.id)}
+                          onClick={() => setDeleteChunkConfirm(chunk.id)}
                           className="text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -347,13 +348,24 @@ export function SourcesPage() {
         </div>
       </Modal>
 
-      {/* Delete confirm */}
+      {/* Delete book confirm */}
       <ConfirmModal
         open={!!deleteBookConfirm}
         onClose={() => setDeleteBookConfirm(null)}
         onConfirm={() => { if (deleteBookConfirm) deleteBook(deleteBookConfirm) }}
         title="Delete Book"
         message={`Delete "${deleteBookConfirm?.title}"? This will also delete all associated source chunks.`}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+      />
+
+      {/* Delete chunk confirm */}
+      <ConfirmModal
+        open={!!deleteChunkConfirm}
+        onClose={() => setDeleteChunkConfirm(null)}
+        onConfirm={() => { if (deleteChunkConfirm) deleteChunk(deleteChunkConfirm) }}
+        title="Delete Source Chunk"
+        message="Delete this source chunk? This cannot be undone."
         confirmLabel="Delete"
         confirmVariant="danger"
       />
