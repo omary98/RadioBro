@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, FileText, Search, BookOpen, Layers,
-  FlaskConical, Image, Tags, Settings,
+  FlaskConical, Microscope, Image, Tags, Settings,
   AlertTriangle, LogOut, ChevronLeft, ChevronRight, Radio
 } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/search', label: 'Search', icon: Search },
   { to: '/sources', label: 'Source Library', icon: BookOpen },
   { to: '/ingestion', label: 'Ingestion', icon: FlaskConical },
+  { to: '/ocr-lab', label: 'OCR Lab', icon: Microscope },
   { to: '/review', label: 'Review Center', icon: AlertTriangle },
   { to: '/images', label: 'Images', icon: Image },
   { to: '/tags', label: 'Tags & Aliases', icon: Tags },

@@ -13,12 +13,13 @@ Built on Vite + React + TypeScript + Tailwind CSS + Supabase + Vercel.
 2. Go to **SQL Editor** and run the migration files in order:
    - `supabase/migrations/001_initial_schema.sql` — tables, RLS, FTS, RPCs
    - `supabase/migrations/003_production_fixes.sql` — indexes, storage buckets, bug fixes
+   - `supabase/migrations/004_source_uploads_and_ocr_lab.sql` — PDF upload columns, OCR Lab tables
 
    > `002_seed_article_types.sql` is informational only — types are seeded automatically on first login.
 
-3. Storage buckets are created by migration 003. If you prefer to create them manually:
+3. Storage buckets are created by migrations 003 and 004. If you prefer to create them manually:
    - `article-images` — set to **Public**
-   - `source-pdfs` — Private
+   - `source-pdfs` — **Private**, 50 MB limit, PDF only
    - `exports` — Private
 
 ### 2. Environment Variables
@@ -34,9 +35,25 @@ Fill in your Supabase values from your project Settings → API:
 ```
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
+
+# Optional: enable automatic AI via edge function (default false)
+VITE_ENABLE_AI_API=false
 ```
 
 **Never commit `.env` to git.**
+
+### Environment variable security rules
+
+| Variable | Where | Why |
+|---|---|---|
+| `VITE_SUPABASE_URL` | `.env` (client) | Public — safe by design with RLS |
+| `VITE_SUPABASE_ANON_KEY` | `.env` (client) | Public — anon key, scoped by RLS |
+| `VITE_ENABLE_AI_API` | `.env` (client) | Feature flag only — `true` or `false` |
+| `ANTHROPIC_API_KEY` | Supabase Edge Function secrets only | Never in `VITE_*` variables |
+| `OPENAI_API_KEY` | Supabase Edge Function secrets only | Never in `VITE_*` variables |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server/CI only | Never in client code |
+
+**Never put AI API keys or the service role key in `VITE_*` variables.** They are bundled into the client JS and visible to anyone who opens DevTools.
 
 ### 3. Local Development
 
@@ -67,11 +84,40 @@ Default article types are seeded automatically on first login.
 - Go to **Source Library** → **Add Book**
 - Fill in title, abbreviation (e.g. `Grainger`), edition, year
 
+### Step 2b: Upload a PDF (optional)
+- Select your book in Source Library → expand **Documents**
+- Click **Upload PDF** — accepts PDF files up to 50 MB
+- PDFs are stored in the private `source-pdfs` bucket (signed URLs only, never public)
+- Add notes per document; download any time via signed URL
+
 ### Step 3: Add source chunks
 - Select your book in Source Library
 - Click **Add Source Chunk**
 - Paste OCR'd or copied text from the textbook
 - Fill in chapter, section, page numbers
+
+### Step 3b: Use OCR Lab (bulk import from textbook PDF)
+Go to **OCR Lab** for a faster workflow when processing large sections:
+
+**Panel 1 — Source Setup**: Select book, optional document, fill location fields → auto-builds citation label  
+**Panel 2 — OCR Text**: Paste raw OCR text; optionally clean whitespace and save as a source chunk  
+**Panel 3 — Target Article**: Choose AI-suggested, new article, or append to existing  
+**Panel 4 — Process (Copy-Paste Mode)**:
+1. Configure options (image suggestions, duplicate/conflict detection)
+2. Click **Generate Prompt** — builds a 25-rule no-hallucination prompt
+3. Copy prompt → paste into Claude, GPT-4, or Gemini
+4. Paste the JSON response back → **Validate** → **Import Drafts**
+
+**Panel 4 — Process (Automatic AI Mode)**: Requires `VITE_ENABLE_AI_API=true` and the `ocr-lab-ai` Supabase Edge Function deployed. The edge function reads `ANTHROPIC_API_KEY` from server-side secrets — never from client env vars.  
+**Panel 5 — Review**: Per-proposal, per-fact review with Publish / Support / Flag / Unsupported / Duplicate / Reject actions  
+**Panel 6 — Publish**: Bulk publish approved facts to articles with citations; search vectors updated automatically
+
+#### Deploying the ocr-lab-ai Edge Function (optional)
+```bash
+supabase functions deploy ocr-lab-ai
+supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+```
+Then set `VITE_ENABLE_AI_API=true` in your Vercel environment variables.
 
 ### Step 4: Create your first article
 - Go to **Articles** → **New Article**

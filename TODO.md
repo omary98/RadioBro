@@ -11,8 +11,10 @@
 - [ ] Cross-link article selector (search and select related articles from editor)
 - [ ] Section visibility toggle (show/hide empty sections in reader)
 
-### Ingestion
-- [ ] Direct Claude API integration (via edge function to keep key server-side)
+### Ingestion & OCR Lab
+- [x] Direct Claude API integration (via `ocr-lab-ai` Supabase Edge Function — key stays server-side)
+- [x] OCR Lab: 6-panel workflow for bulk textbook import (copy-paste or auto AI mode)
+- [x] OCR Lab: multi-article detection, per-fact review, publish with citation
 - [ ] Batch ingestion across multiple source chunks for one article
 - [ ] Re-run ingestion to append new facts to an existing article
 - [ ] Auto-detect potential duplicates against existing article blocks during review
@@ -34,8 +36,10 @@
 - [ ] Article comparison view (diff between draft and published)
 
 ### Source Management
+- [x] PDF upload to private `source-pdfs` bucket (50 MB, signed URL download)
+- [x] Per-document notes with inline editing in Source Library
 - [ ] PDF viewer integrated with source chunk creation
-- [ ] OCR-assisted text extraction from uploaded PDFs
+- [ ] OCR-assisted text extraction from uploaded PDFs (via edge function)
 - [ ] Source chunk search within a book
 - [ ] Source chunk linking to multiple articles
 
@@ -76,7 +80,7 @@
 - [ ] Radiopaedia cross-reference integration (search Radiopaedia for article title, link to case)
 - [ ] PDF extraction via edge function (call PDF.js or Textract server-side, return OCR text)
 - [ ] Advanced duplicate detection: compare new draft facts against existing blocks via embedding similarity
-- [ ] Direct Claude/GPT API integration via Supabase edge function (key stays server-side)
+- [x] Direct Claude/GPT API integration via Supabase edge function (key stays server-side) — `ocr-lab-ai` function
 
 ## Known Limitations (MVP)
 

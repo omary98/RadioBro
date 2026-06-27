@@ -5,7 +5,7 @@ export type AliasType = 'synonym' | 'abbreviation' | 'search_phrase' | 'clinical
 export type BlockType = 'bullet' | 'paragraph' | 'table' | 'callout' | 'checklist' | 'heading'
 export type LabelType = 'high_yield' | 'pitfall' | 'emergency' | 'classic_sign' | 'differential' | 'reporting' | 'protocol' | 'management' | 'pediatric' | 'adult' | 'anatomy' | 'procedure' | 'complication' | 'mimic'
 export type VerificationStatus = 'supported' | 'needs_review' | 'unsupported' | 'conflict' | 'duplicate_candidate'
-export type DraftFactStatus = 'approved' | 'needs_review' | 'unsupported' | 'conflict' | 'duplicate_candidate' | 'rejected'
+export type DraftFactStatus = 'supported' | 'approved' | 'needs_review' | 'unsupported' | 'conflict' | 'duplicate_candidate' | 'rejected'
 export type ConflictType = 'duplicate' | 'conflict' | 'unclear' | 'support_gap'
 export type ConflictStatus = 'unresolved' | 'merged' | 'kept_separate' | 'rejected'
 export type RelationshipType = 'related' | 'differential' | 'complication' | 'protocol' | 'anatomy' | 'sign' | 'staging' | 'procedure'
@@ -43,10 +43,15 @@ export interface SourceDocument {
   user_id: string
   source_book_id: string | null
   file_name: string | null
+  original_file_name: string | null
   storage_path: string | null
+  mime_type: string | null
+  file_size: number | null
   document_type: string
   notes: string | null
   created_at: string
+  updated_at: string
+  source_books?: SourceBook
 }
 
 export interface SourceChunk {
@@ -232,6 +237,7 @@ export interface DraftFact {
   proposed_article_id: string | null
   proposed_section_title: string | null
   proposed_block_content: string
+  block_type: string
   evidence_text: string | null
   source_chunk_id: string | null
   citation_label: string | null
@@ -245,6 +251,58 @@ export interface DraftFact {
   published_block_id: string | null
   created_at: string
   updated_at: string
+}
+
+export type OcrLabRunStatus = 'draft' | 'imported' | 'reviewed' | 'published' | 'failed'
+export type OcrLabRunMode = 'copy_paste' | 'automatic'
+export type OcrLabProposalStatus = 'pending' | 'accepted' | 'rejected' | 'created' | 'linked'
+
+export interface OcrLabRun {
+  id: string
+  user_id: string
+  source_book_id: string | null
+  source_document_id: string | null
+  source_chunk_id: string | null
+  run_title: string
+  chapter: string | null
+  section_title: string | null
+  subsection_title: string | null
+  page_start: number | null
+  page_end: number | null
+  citation_label: string | null
+  raw_ocr_text: string | null
+  cleaned_ocr_text: string | null
+  generated_prompt: string | null
+  ai_output_json: unknown | null
+  mode: OcrLabRunMode
+  status: OcrLabRunStatus
+  error_message: string | null
+  created_at: string
+  updated_at: string
+  source_books?: SourceBook
+}
+
+export interface OcrLabArticleProposal {
+  id: string
+  run_id: string
+  user_id: string
+  article_temp_id: string | null
+  target_article_id: string | null
+  ingestion_job_id: string | null
+  proposed_title: string
+  proposed_article_type: string | null
+  proposed_summary: string | null
+  proposed_system: string | null
+  proposed_region: string | null
+  pediatric_relevance: boolean
+  adult_relevance: boolean
+  emergency_relevance: boolean
+  verification_status: string
+  evidence_text: string | null
+  status: OcrLabProposalStatus
+  created_at: string
+  articles?: Article
+  ingestion_jobs?: IngestionJob
 }
 
 export interface MergeConflict {

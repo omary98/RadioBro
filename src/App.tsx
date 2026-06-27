@@ -15,6 +15,7 @@ import { TagsPage } from '@/pages/TagsPage'
 import { TemplatesPage } from '@/pages/TemplatesPage'
 import { ImagesPage } from '@/pages/ImagesPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { OcrLabPage } from '@/pages/OcrLabPage'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/authStore'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
@@ -104,6 +105,7 @@ export default function App() {
               <Route path="sources" element={<SourcesPage />} />
               <Route path="sources/new" element={<SourcesPage />} />
               <Route path="ingestion" element={<IngestionPage />} />
+              <Route path="ocr-lab" element={<OcrLabPage />} />
               <Route path="review" element={<ReviewPage />} />
               <Route path="images" element={<ImagesPage />} />
               <Route path="tags" element={<TagsPage />} />
